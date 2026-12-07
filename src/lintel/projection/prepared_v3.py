@@ -18,6 +18,7 @@ if TYPE_CHECKING:
 CONNECTION_PROFILE = "connection.forward=edge-cursor-1"
 READ_PROFILE = "weft.generated-read-algebra/5"
 READ_PROFILE_V4 = "weft.generated-read-algebra/7"
+READ_PROFILE_D1 = "umf.d1-read/1"
 ALLOWED_PROFILE = "umf.allowed-connection-fields/1"
 
 
@@ -120,25 +121,35 @@ def _join_one_connection(
         != connection.profile_digest
     ):
         raise ValueError("API_MISMATCH")
-    _check_native_descriptors(record, connection, cast(Sequence[object], fields))
+    _check_native_descriptors(
+        record, connection, cast(Sequence[object], fields), expected_read_profile
+    )
 
 
 def _check_native_descriptors(
-    record: PreparedRecord, connection: PreparedConnection, descriptors: Sequence[object]
+    record: PreparedRecord,
+    connection: PreparedConnection,
+    descriptors: Sequence[object],
+    read_profile: str,
 ) -> None:
     by_ref = {_descriptor_ref(value): cast(Mapping[str, object], value) for value in descriptors}
     for field_ref in connection.field_refs:
         selected = next((item for item in record.fields if item.source == field_ref), None)
         if selected is None or not _descriptor_matches(
-            by_ref.get(field_ref), selected.scalar, selected.nullable
+            by_ref.get(field_ref), selected.scalar, selected.nullable, read_profile
         ):
             raise ValueError("API_MISMATCH")
-    if not _descriptor_matches(by_ref.get(connection.primary_key_field), "string", False):
+    if not _descriptor_matches(
+        by_ref.get(connection.primary_key_field), "string", False, read_profile
+    ):
         raise ValueError("API_MISMATCH")
 
 
 def _descriptor_matches(
-    descriptor: Mapping[str, object] | None, carrier: str, nullable: bool
+    descriptor: Mapping[str, object] | None,
+    carrier: str,
+    nullable: bool,
+    read_profile: str,
 ) -> bool:
     if descriptor is None:
         return False
@@ -146,11 +157,22 @@ def _descriptor_matches(
     if not isinstance(output, Mapping):
         return False
     typed_output = cast(Mapping[str, object], output)
+    native_type = typed_output.get("nativeType")
+    if read_profile == READ_PROFILE_D1:
+        d1_native_types = {
+            "string": {"kind": "text"},
+            "boolean": {"kind": "integer"},
+            "decimal": {"kind": "integer", "scale": 2},
+        }
+        valid_native_type = native_type == d1_native_types.get(carrier)
+    else:
+        valid_native_type = isinstance(native_type, Mapping)
     return (
         descriptor.get("scalar") == carrier
         and descriptor.get("nullable") is nullable
         and typed_output.get("carrier") == carrier
         and typed_output.get("nullable") is nullable
+        and valid_native_type
     )
 
 
@@ -249,17 +271,17 @@ def _profile(
         raise ValueError("API_MISMATCH")
     typed_body = cast(dict[str, object], body)
     typed_digest = digest
-    _validate_profile_body(typed_body, typed_digest)
+    _validate_profile_body(typed_body, typed_digest, expected_read_profile)
     return typed_digest, typed_body
 
 
-def _validate_profile_body(body: Mapping[str, object], digest: str) -> None:
+def _validate_profile_body(body: Mapping[str, object], digest: str, read_profile: str) -> None:
     descriptors = body.get("fields")
     if not isinstance(descriptors, list) or not descriptors:
         raise ValueError("API_MISMATCH")
     ids: list[str] = []
     for descriptor in cast(list[object], descriptors):
-        _validate_descriptor(descriptor)
+        _validate_descriptor(descriptor, read_profile)
         field_id = cast(dict[str, object], descriptor)["fieldId"]
         if type(field_id) is not str:
             raise ValueError("API_MISMATCH")
@@ -268,7 +290,7 @@ def _validate_profile_body(body: Mapping[str, object], digest: str) -> None:
         raise ValueError("API_MISMATCH")
 
 
-def _validate_descriptor(value: object) -> None:
+def _validate_descriptor(value: object, read_profile: str) -> None:
     if not isinstance(value, dict) or set(cast(dict[str, object], value)) != {
         "fieldId",
         "sourceField",
@@ -281,24 +303,37 @@ def _validate_descriptor(value: object) -> None:
     source, output = item.get("sourceField"), item.get("output")
     typed_source = cast(dict[str, object], source) if isinstance(source, dict) else {}
     typed_output = cast(dict[str, object], output) if isinstance(output, dict) else {}
+    d1_profile = read_profile == READ_PROFILE_D1
+    expected_output = {"carrier", "name", "nativeType", "nullable"}
+    if not d1_profile:
+        expected_output.add("oid")
     if (
         type(item.get("fieldId")) is not str
         or not item["fieldId"]
         or not isinstance(source, dict)
         or set(typed_source) != {"module", "element"}
         or not isinstance(output, dict)
-        or set(typed_output) != {"carrier", "name", "nativeType", "nullable", "oid"}
+        or set(typed_output) != expected_output
         or type(typed_output.get("carrier")) is not str
         or not typed_output["carrier"]
         or type(typed_output.get("name")) is not str
         or not typed_output["name"]
         or not isinstance(typed_output.get("nativeType"), dict)
         or type(typed_output.get("nullable")) is not bool
-        or type(typed_output.get("oid")) is not int
+        or (not d1_profile and type(typed_output.get("oid")) is not int)
         or item.get("scalar") != typed_output.get("carrier")
         or item.get("nullable") != typed_output.get("nullable")
     ):
         raise ValueError("API_MISMATCH")
+    if d1_profile:
+        scalar = cast(str, item["scalar"])
+        expected_native = {
+            "string": {"kind": "text"},
+            "boolean": {"kind": "integer"},
+            "decimal": {"kind": "integer", "scale": 2},
+        }.get(scalar)
+        if typed_output.get("nativeType") != expected_native:
+            raise ValueError("API_MISMATCH")
     _ref(typed_source)
 
 

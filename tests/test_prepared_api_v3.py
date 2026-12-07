@@ -25,6 +25,7 @@ from lintel.projection.prepared_v2 import (
     generated_roots_json,
 )
 from lintel.projection.prepared_v3 import (
+    READ_PROFILE_D1,
     PreparedConnection,
     allowed_field_profile_to_dict,
     connection_names,
@@ -161,6 +162,87 @@ def test_connection_profile_is_closed_and_exports_json_compatible_body() -> None
     malformed["profile"]["allowedFieldProfile"]["body"]["fields"][1]["scalar"] = "Decimal"
     with pytest.raises(ValueError, match="API_MISMATCH"):
         generated_connections_from_json([malformed])
+
+
+def test_d1_connection_profile_uses_native_descriptors_without_postgres_oid() -> None:
+    lookup = OperationRef("demo", "Note", "record")
+    key = ElementRef("demo", "id")
+    amount = ElementRef("demo", "amount")
+    body: dict[str, object] = {
+        "version": "umf.allowed-connection-fields/1",
+        "scalarCodecProfile": "lintel.scalars/1",
+        "fields": [
+            {
+                "fieldId": "demo/amount",
+                "sourceField": {"module": "demo", "element": "amount"},
+                "output": {
+                    "carrier": "decimal",
+                    "name": "amount",
+                    "nativeType": {"kind": "integer", "scale": 2},
+                    "nullable": False,
+                },
+                "scalar": "decimal",
+                "nullable": False,
+            },
+            {
+                "fieldId": "demo/id",
+                "sourceField": {"module": "demo", "element": "id"},
+                "output": {
+                    "carrier": "string",
+                    "name": "id",
+                    "nativeType": {"kind": "text"},
+                    "nullable": False,
+                },
+                "scalar": "string",
+                "nullable": False,
+            },
+        ],
+    }
+    digest = hashlib.sha256(
+        json.dumps(body, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+    ).hexdigest()
+    wire = {
+        "lookup": {"module": "demo", "id": "Note", "kind": "record"},
+        "fieldRefs": [{"module": "demo", "element": "amount"}],
+        "primaryKeyField": {"module": "demo", "element": "id"},
+        "profile": {
+            "connectionProfile": "connection.forward=edge-cursor-1",
+            "readProfile": READ_PROFILE_D1,
+            "allowedFieldProfile": {
+                "version": "umf.allowed-connection-fields/1",
+                "digest": digest,
+                "body": body,
+            },
+        },
+    }
+    connection = generated_connections_from_json([wire], expected_read_profile=READ_PROFILE_D1)[0]
+    record = PreparedRecord(
+        ElementRef("demo", "Note"),
+        "primary",
+        (key,),
+        "Note",
+        lookup,
+        (
+            PreparedField(key, "id", "string", False),
+            PreparedField(amount, "amount", "decimal", False),
+        ),
+    )
+    root = PreparedGeneratedRoot(
+        lookup, "a" * 64, "b" * 64, "c" * 64, "d" * 64, "e" * 64, "primary"
+    )
+    join_generated_connections(
+        (record,),
+        (root,),
+        (connection,),
+        (("demo", "a" * 64),),
+        "lintel.scalars/1",
+        expected_read_profile=READ_PROFILE_D1,
+    )
+
+    malformed = json.loads(json.dumps(wire))
+    malformed["profile"]["allowedFieldProfile"]["body"]["fields"][0]["output"]["oid"] = 1700
+    with pytest.raises(ValueError, match="API_MISMATCH"):
+        generated_connections_from_json([malformed], expected_read_profile=READ_PROFILE_D1)
 
 
 def test_exposure_schema_is_closed_and_requires_declared_connections() -> None:

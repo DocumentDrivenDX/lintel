@@ -20,6 +20,7 @@ from lintel.projection.prepared_v2 import generated_roots_json as _generated_roo
 from lintel.projection.prepared_v2 import join_generated_roots as _join_generated_roots
 from lintel.projection.prepared_v2 import strict_object as _strict_object
 from lintel.projection.prepared_v3 import READ_PROFILE as _CONNECTION_READ_PROFILE_V3
+from lintel.projection.prepared_v3 import READ_PROFILE_D1 as _CONNECTION_READ_PROFILE_D1
 from lintel.projection.prepared_v3 import PreparedConnection
 from lintel.projection.prepared_v3 import connection_names as _connection_names
 from lintel.projection.prepared_v3 import connection_with_name as _connection_with_name
@@ -86,7 +87,11 @@ _FIELDS = {
 }
 
 
-def _connection_read_profile(version: object) -> str:
+def _connection_read_profile(version: object, binding_profile: object) -> str:
+    if binding_profile == "d1/1":
+        if version != "lintel.prepared-api/3":
+            raise ValueError("API_MISMATCH")
+        return _CONNECTION_READ_PROFILE_D1
     return {
         "lintel.prepared-api/3": _CONNECTION_READ_PROFILE_V3,
         "lintel.prepared-api/4": _CONNECTION_READ_PROFILE_V4,
@@ -324,7 +329,7 @@ def _generated_metadata(
     exposure: bytes,
 ) -> tuple[tuple[PreparedGeneratedRoot, ...], tuple[PreparedConnection, ...]]:
     connection_read_profile = (
-        _connection_read_profile(version)
+        _connection_read_profile(version, artifact.get("bindingProfile"))
         if version
         in {
             "lintel.prepared-api/3",
@@ -454,6 +459,8 @@ def _validate_shape(artifact: Mapping[str, object], version: object) -> None:
             "generatedConnections" not in artifact
             or caps.get("connection.forward") != "edge-cursor-1"
             or caps.get("connection.forward.binding.profile") != caps.get("binding.profile")
+            or caps.get("binding.profile") == "d1/1"
+            and version != "lintel.prepared-api/3"
         ):
             raise ValueError("API_MISMATCH")
 
@@ -490,17 +497,17 @@ def _matches_pins(raw: bytes, artifact: Mapping[str, object], pin: TrustedPrepar
     connections = (
         _generated_connections_from_json(
             artifact["generatedConnections"],
-            expected_read_profile=_connection_read_profile(version),
+            expected_read_profile=_connection_read_profile(version, artifact.get("bindingProfile")),
         )
         if version == "lintel.prepared-api/3"
         else _generated_connections_from_json_v4(
             artifact["generatedConnections"],
-            expected_read_profile=_connection_read_profile(version),
+            expected_read_profile=_connection_read_profile(version, artifact.get("bindingProfile")),
         )
         if version == "lintel.prepared-api/4"
         else _generated_connections_from_json_v5(
             artifact["generatedConnections"],
-            expected_read_profile=_connection_read_profile(version),
+            expected_read_profile=_connection_read_profile(version, artifact.get("bindingProfile")),
         )
         if version == "lintel.prepared-api/5"
         else ()
