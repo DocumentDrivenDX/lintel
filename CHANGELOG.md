@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Dependencies: the `build` and `experimental` extras require `umf-core>=0.10.11,<0.11`
+  (tested on 0.10.24).
+
 ## 0.1.0a7 - 2026-11-11
 
 - Adds JSON:API reads and named command and observation routes for the bounded

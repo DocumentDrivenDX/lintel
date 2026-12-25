@@ -11,6 +11,3 @@ Next (0.1.0a7 and later), roughly in order:
 4. Mutations (commands and outcomes), TypeScript Relay clients and Batten embedding, as
    specified in `docs/helix/`.
 5. A documentation site, once there is something beyond the README to say.
-
-Follow-up for the dependency pin: widen `umf-core` to `>=0.10.11,<0.11` once umf 0.10.11
-is released.

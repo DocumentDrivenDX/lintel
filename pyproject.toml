@@ -17,11 +17,11 @@ dependencies = [
 
 [project.optional-dependencies]
 # `lintel prepare` and lintel.build: UMF validation and prepared-API issuing.
-build = ["umf-core>=0.10.0,<0.11"]
+build = ["umf-core>=0.10.11,<0.11"]
 # `lintel serve`.
 serve = ["uvicorn>=0.30"]
 # lintel.experimental (laboratory projection; not a production API).
-experimental = ["strawberry-graphql>=0.339,<1", "umf-core>=0.10.0,<0.11"]
+experimental = ["strawberry-graphql>=0.339,<1", "umf-core>=0.10.11,<0.11"]
 
 [project.scripts]
 lintel = "lintel.cli:main"
@@ -48,7 +48,7 @@ dev = [
   "pyright==1.1.414",
   "httpx==0.28.1",
   "jsonschema>=4",
-  "umf-core>=0.10.0,<0.11",
+  "umf-core>=0.10.11,<0.11",
   "uvicorn>=0.30",
   "strawberry-graphql>=0.339,<1",
 ]
