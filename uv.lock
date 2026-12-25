@@ -226,8 +226,8 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.135,<1" },
     { name = "graphql-core", specifier = ">=3.3,<3.4" },
     { name = "strawberry-graphql", marker = "extra == 'experimental'", specifier = ">=0.339,<1" },
-    { name = "umf-core", marker = "extra == 'build'", specifier = ">=0.10.0,<0.11" },
-    { name = "umf-core", marker = "extra == 'experimental'", specifier = ">=0.10.0,<0.11" },
+    { name = "umf-core", marker = "extra == 'build'", specifier = ">=0.10.11,<0.11" },
+    { name = "umf-core", marker = "extra == 'experimental'", specifier = ">=0.10.11,<0.11" },
     { name = "uvicorn", marker = "extra == 'serve'", specifier = ">=0.30" },
 ]
 provides-extras = ["build", "serve", "experimental"]
@@ -240,7 +240,7 @@ dev = [
     { name = "pytest", specifier = "==9.2.0" },
     { name = "ruff", specifier = "==0.17.3" },
     { name = "strawberry-graphql", specifier = ">=0.339,<1" },
-    { name = "umf-core", specifier = ">=0.10.0,<0.11" },
+    { name = "umf-core", specifier = ">=0.10.11,<0.11" },
     { name = "uvicorn", specifier = ">=0.30" },
 ]
 
@@ -708,15 +708,16 @@ wheels = [
 
 [[package]]
 name = "umf-core"
-version = "0.10.10"
+version = "0.10.24"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "pydantic" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/de/35/8110dfbc7ab1e11b2d187353c174ee5ba30a9a5a2d6e9322ff8f4d9bc597/umf_core-0.10.10.tar.gz", hash = "sha256:8f83bf9fdac4dc880d645eadc41485f8a06f3524fa78ed2f8d2b433e3dc86812", size = 7626568, upload-time = "2026-11-11T02:15:20.076Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/75/40/14cd2bd59424eea482bc18c959dda005b80bac20cc26d0c33dd1c6616967/umf_core-0.10.24.tar.gz", hash = "sha256:4c90b9586b44bbe3237d43960723612573bd32120396b16ef9b35f90f604b07b", size = 9186885, upload-time = "2026-12-23T05:58:37.227Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/1e/90/5045c71aa4ca852fa5669faff488056b248051d8e855d3001775832a68cc/umf_core-0.10.10-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:994702131472a24a999a7bd1dde83feafbdef63c7fc88d81ff881a95f9c57ca4", size = 30419736, upload-time = "2026-11-11T02:15:13.841Z" },
-    { url = "https://files.pythonhosted.org/packages/4c/ab/a28dcb5b866909591ade63a6b4ac2b54db0ec6b6097fbe0bc0e7b4fe72c1/umf_core-0.10.10-cp311-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:c884a88ee01da2e948e926d2d94de1244e739b371c46a77b115db9dca197ebec", size = 33927466, upload-time = "2026-11-11T02:15:17.356Z" },
+    { url = "https://files.pythonhosted.org/packages/43/37/879e5fbbf41117820269b7fbd917c2eda495b39d65c3eedf6ec58d264e43/umf_core-0.10.24-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:919e2edcee6c1bbda13889375e37180d8a3ce79f39054e1d7f10e8f7cd8b3d04", size = 32680485, upload-time = "2026-12-23T05:58:26.773Z" },
+    { url = "https://files.pythonhosted.org/packages/8b/c3/ac88efe9a1eabda4ec3e324097abbc388297f03640dc4cdd2814d190add5/umf_core-0.10.24-cp311-abi3-manylinux_2_34_aarch64.whl", hash = "sha256:fd3b3fb27b873f99c9deb3ea894cf8089b15bc97c0cc9c172633faaf0784c30d", size = 33967541, upload-time = "2026-12-23T05:58:30.332Z" },
+    { url = "https://files.pythonhosted.org/packages/d7/29/b261a767d0221e3f835b26fc9db8fb3053220d62973d994edfcf351fd682/umf_core-0.10.24-cp311-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:697e5f7641af58dee17edb75d2981fed3bc4ba3fcc85832cc7d324c8281ba47d", size = 36360541, upload-time = "2026-12-23T05:58:33.696Z" },
 ]
 
 [[package]]
